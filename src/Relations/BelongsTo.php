@@ -87,7 +87,7 @@ class BelongsTo extends Relation
         // Attach to children
         foreach ($results as &$result) {
             $fkValue = $this->getForeignKeyValue($result);
-            $this->attachRelationToResult($result, $relationName, $mapped[$fkValue] ?? null);
+            $this->attachRelationToResult($result, $relationName, $fkValue === null ? null : ($mapped[$fkValue] ?? null));
         }
 
         return $results;

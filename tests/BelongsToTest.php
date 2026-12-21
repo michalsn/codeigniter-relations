@@ -132,6 +132,32 @@ final class BelongsToTest extends TestCase
         }
     }
 
+    public function testEagerLoadBelongsToWithNullForeignKey()
+    {
+        model(UserModel::class)->update(1, ['country_id' => null]);
+
+        // On PHP 8.5+ using null as an array offset raises a deprecation.
+        $deprecations = [];
+        set_error_handler(static function (int $errno, string $errstr) use (&$deprecations): bool {
+            $deprecations[] = $errstr;
+
+            return true;
+        }, E_DEPRECATED | E_USER_DEPRECATED);
+
+        try {
+            $users = model(UserModel::class)->with('country')->orderBy('id')->findAll();
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame([], $deprecations);
+        $this->assertInstanceOf(User::class, $users[0]);
+        $this->assertInstanceOf(User::class, $users[1]);
+        $this->assertNull($users[0]->country_id);
+        $this->assertNotInstanceOf(Country::class, $users[0]->country);
+        $this->assertInstanceOf(Country::class, $users[1]->country);
+    }
+
     public function testLazyLoadBelongsTo()
     {
         /** @var User|null $user */
